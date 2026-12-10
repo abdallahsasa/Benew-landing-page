@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CaseImageController;
+use App\Http\Controllers\Api\V1\HomepageMediaController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\SiteContentController;
@@ -26,6 +27,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/services/{service}/cases', [CaseImageController::class, 'store']);
         Route::patch('/admin/cases/{caseImage}', [CaseImageController::class, 'update']);
         Route::delete('/admin/cases/{caseImage}', [CaseImageController::class, 'destroy']);
+
+        Route::post('/admin/case-results', [HomepageMediaController::class, 'storeCase']);
+        Route::patch('/admin/case-results/{clinicalCase}', [HomepageMediaController::class, 'updateCase']);
+        Route::delete('/admin/case-results/{clinicalCase}', [HomepageMediaController::class, 'destroyCase']);
+        Route::patch('/admin/medical-services/{medicalServiceImage}', [HomepageMediaController::class, 'updateService']);
 
         Route::put('/admin/content/{sectionKey}', [SiteContentController::class, 'update']);
     });

@@ -37,6 +37,8 @@
         <div class="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-purple-100/80 shadow-sm w-fit">
             <button @click="tab='leads'" :class="tab==='leads' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'العملاء (Leads)' : 'Leads CRM'"></button>
             <button @click="tab='cases'" :class="tab==='cases' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'صور الحالات' : 'Case Images'"></button>
+            <button @click="tab='results'" :class="tab==='results' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'نتائج الحالات' : 'Case Results'"></button>
+            <button @click="tab='medical'" :class="tab==='medical' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'خدماتنا الطبية' : 'Our Medical Services'"></button>
             <button @click="tab='content'" :class="tab==='content' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'تعديل من نحن' : 'Who We Are'"></button>
             <button @click="tab='password'" :class="tab==='password' ? 'bg-[#2B0C54] text-white shadow-sm' : 'text-gray-600 hover:text-[#1E083B] hover:bg-purple-50/60'" class="px-4 py-2 rounded-xl text-sm font-semibold transition" x-text="lang==='ar' ? 'تغيير كلمة المرور' : 'Change Password'"></button>
         </div>
@@ -198,6 +200,10 @@
             </div>
         </div>
 
+        <p x-show="homepageError && (tab==='results' || tab==='medical')" x-cloak x-text="homepageError" role="alert"
+            class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800"></p>
+        @include('admin.homepage.panels')
+
         <!-- Case Images -->
         <div x-show="tab==='cases'" x-cloak class="bg-white rounded-2xl shadow-sm border border-purple-100/80 p-4 sm:p-6 space-y-5">
             <h2 class="text-lg font-bold" x-text="lang==='ar' ? 'رفع صور الحالات لكل خدمة' : 'Manage Case Images per Service'"></h2>
@@ -262,12 +268,18 @@
         </div>
     </main>
 
+    <script src="{{ asset('js/homepage-media-admin.js') }}"></script>
     <script>
         function adminApp() {
             const token = localStorage.getItem('benew_token') || '';
             const headers = () => ({ 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' });
 
             return {
+                ...homepageMediaAdmin({
+                    cases: {{ Illuminate\Support\Js::from($caseResults) }},
+                    medical: {{ Illuminate\Support\Js::from($medicalServicePhotos) }},
+                    headers,
+                }),
                 lang: 'en',
                 tab: 'leads',
                 notice: '',
@@ -291,6 +303,7 @@
                 init() { this.fetchLeads(); this.loadSelectedServiceImages(); },
                 toggleLang() {
                     this.lang = this.lang === 'en' ? 'ar' : 'en';
+                    document.documentElement.lang = this.lang;
                     document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
                 },
                 statusLabel(st) {

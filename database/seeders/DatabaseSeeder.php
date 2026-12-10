@@ -66,14 +66,7 @@ class DatabaseSeeder extends Seeder
 
         SiteContent::updateOrCreate(
             ['section_key' => 'who_we_are'],
-            [
-                'title_en' => 'Who We Are',
-                'title_ar' => 'من نحن',
-                'subtitle_en' => 'Be New To Be Fine — Precision Dentistry & Aesthetic Excellence',
-                'subtitle_ar' => 'Be New To Be Fine — طب الأسنان الدقيق والتميز التجميلي',
-                'body_en' => 'At Benew®, we combine advanced digital dentistry with specialized aesthetic medicine to craft natural, long-lasting results tailored to every patient.',
-                'body_ar' => 'في عيادة Benew®، نجمع بين طب الأسنان الرقمي المتقدم والطب التجميلي المتخصص لنقدم نتائج طبيعية وآمنة تدوم طويلاً ومصممة لكل مريض.',
-            ]
+            config('about-benew')
         );
     }
 }

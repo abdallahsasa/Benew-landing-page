@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\HomepagePhoto;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCaseImageRequest extends FormRequest
@@ -12,7 +13,7 @@ class StoreCaseImageRequest extends FormRequest
     {
         return [
             'images' => ['required', 'array', 'min:1'],
-            'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'images.*' => ['required', ...HomepagePhoto::IMAGE_RULES],
             'caption' => ['nullable', 'string', 'max:255'],
         ];
     }

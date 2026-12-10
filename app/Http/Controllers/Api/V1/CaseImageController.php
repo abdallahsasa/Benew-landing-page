@@ -7,8 +7,11 @@ use App\Http\Requests\StoreCaseImageRequest;
 use App\Http\Requests\UpdateCaseImageRequest;
 use App\Http\Resources\CaseImageResource;
 use App\Models\CaseImage;
+use App\Models\ClinicalCase;
+use App\Models\MedicalServiceImage;
 use App\Models\Service;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class CaseImageController extends Controller
@@ -42,10 +45,19 @@ class CaseImageController extends Controller
 
     public function destroy(CaseImage $caseImage): JsonResponse
     {
-        if (Storage::disk('public')->exists($caseImage->image_path)) {
-            Storage::disk('public')->delete($caseImage->image_path);
-        }
-        $caseImage->delete();
+        DB::transaction(function () use ($caseImage) {
+            $image = CaseImage::lockForUpdate()->findOrFail($caseImage->id);
+            $path = $image->image_path;
+            $image->delete();
+
+            $shared = CaseImage::where('image_path', $path)->exists()
+                || ClinicalCase::where('before->path', $path)->orWhere('after->path', $path)->exists()
+                || MedicalServiceImage::where('photo->path', $path)->exists();
+
+            if (!$shared) {
+                Storage::disk('public')->delete($path);
+            }
+        });
 
         return response()->json(['message' => 'Case image deleted.']);
     }

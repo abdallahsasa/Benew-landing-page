@@ -37,6 +37,7 @@
     <meta property="og:image:alt" content="Benew® — Be New To Be Fine | Dental Treatments & Plastic Surgery Clinic">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="ar_AR">
+    <meta property="og:locale:alternate" content="it_IT">
 
     <!-- X (Twitter) Large Image Card -->
     <meta name="twitter:card" content="summary_large_image">
@@ -58,10 +59,7 @@
             'logo' => asset('images/benew-logo-white.png'),
             'image' => app()->environment('production') ? $ogSecureImage : $ogImage,
             'telephone' => $clinic['phone'] ?? '',
-            'address' => [
-                '@type' => 'PostalAddress',
-                'streetAddress' => $clinic['address_en'] ?? '',
-            ],
+            'email' => $clinic['email'],
             'sameAs' => array_values(array_filter($clinic['social'] ?? [])),
         ];
     @endphp
@@ -96,6 +94,14 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        .case-comparison { --case-split: 50%; }
+        .case-comparison [data-case-photo="before"] { clip-path: inset(0 calc(100% - var(--case-split)) 0 0); }
+        [dir="rtl"] .case-comparison [data-case-photo="before"] { clip-path: inset(0 0 0 calc(100% - var(--case-split))); }
+        .case-divider { inset-inline-start: var(--case-split); transform: translateX(-50%); }
+        [dir="rtl"] .case-divider { transform: translateX(50%); }
+        .case-handle { left: 50%; transform: translate(-50%, -50%); }
+        .case-comparison:focus-within .case-handle { outline: 3px solid #6d28d9; outline-offset: 3px; }
+        .case-comparison input { touch-action: none; }
     </style>
     @if(!empty($clinic['meta_pixel_id']))
         <script>
@@ -120,14 +126,14 @@
     <header
         class="bg-[#1A0633]/95 backdrop-blur-md text-white sticky top-0 z-40 border-b border-white/10 shadow-[0_8px_30px_rgba(14,3,28,0.35)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[4.5rem] sm:h-20 flex items-center justify-between gap-4">
-            <a href="#heroSection" aria-label="Benew Clinic Home"
+            <a id="homepageBrandLink" href="#heroSection" aria-label="Benew Clinic Home"
                 class="group flex items-center shrink-0 py-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70">
                 <img src="{{ asset('images/benew-logo-white.png') }}" alt="Benew® — Be New To Be Fine" width="712"
                     height="248" fetchpriority="high" decoding="async"
                     class="h-10 sm:h-12 w-auto object-contain translate-y-[2px] select-none transition-all duration-200 group-hover:opacity-90 group-hover:scale-[1.02]">
             </a>
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-purple-100/90">
-                <a href="#servicesSection" data-i18n="nav_services"
+            <nav class="hidden md:flex items-center gap-3 lg:gap-8 text-sm font-medium text-purple-100/90">
+                <a href="{{ $caseResults->isNotEmpty() ? '#servicesSection' : '#medicalServicesSection' }}" data-i18n="nav_services"
                     class="relative py-1.5 hover:text-amber-300 transition-colors after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-amber-300 after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200">Dental
                     Services</a>
                 <a href="#whoWeAreSection" data-i18n="nav_who"
@@ -135,12 +141,17 @@
                     We Are</a>
                 <a href="#footerSection" data-i18n="nav_contact"
                     class="relative py-1.5 hover:text-amber-300 transition-colors after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-amber-300 after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200">Contact</a>
+                <a href="{{ $clinic['website'] }}" target="_blank" rel="noopener noreferrer" data-i18n="nav_live"
+                    class="rounded-full border border-white/25 px-3 py-1.5 font-semibold whitespace-nowrap hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">Live Website ↗</a>
             </nav>
             <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <button id="btnLangToggle" type="button"
-                    class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold tracking-wide border border-white/15 hover:border-white/30 transition-all">
-                    عربي
-                </button>
+                <div id="languageSwitcher" role="group" aria-label="Language" class="inline-flex rounded-full border border-white/20 p-0.5">
+                    @foreach (['ar' => 'العربية', 'en' => 'English', 'it' => 'Italiano'] as $lang => $language)
+                        <button type="button" lang="{{ $lang }}" data-language="{{ $lang }}" aria-label="{{ $language }}"
+                            aria-pressed="{{ $lang === 'en' ? 'true' : 'false' }}"
+                            class="rounded-full px-1.5 sm:px-2 py-1.5 text-xs font-bold hover:bg-white/15 aria-pressed:bg-white aria-pressed:text-[#1E083B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">{{ strtoupper($lang) }}</button>
+                    @endforeach
+                </div>
                 <a href="#heroFormCard" data-i18n="nav_book"
                     class="bg-gradient-to-r from-amber-300 via-amber-400 to-amber-300 text-[#1E083B] text-xs sm:text-sm font-bold px-4 sm:px-5 py-2.5 rounded-full shadow-[0_4px_14px_rgba(251,191,36,0.3)] hover:shadow-[0_6px_20px_rgba(251,191,36,0.45)] hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap">
                     Book Consultation
@@ -277,46 +288,23 @@
         </div>
     </section>
 
-    <!-- Dental Services & Case Gallery -->
-    <section id="servicesSection" class="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-10">
-            <h2 data-i18n="services_title" class="text-3xl font-serif-display font-bold text-[#1E083B]">Our Dental
-                Treatments &amp; Case Results</h2>
-            <p data-i18n="services_sub" class="text-gray-600 mt-2 text-sm sm:text-base">Tap any of the 14 treatments
-                below to view details and clinical case results.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div id="serviceButtonsGrid" class="lg:col-span-5 grid grid-cols-2 gap-2.5 h-fit"></div>
-            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-purple-100 p-6">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4 mb-4">
-                    <div>
-                        <h3 id="activeServiceTitle" class="text-2xl font-bold text-[#1E083B]"></h3>
-                        <p id="activeServiceDesc" class="text-sm text-gray-600 mt-1"></p>
-                    </div>
-                    <button id="btnBookSelectedService" type="button" data-i18n="btn_book_service"
-                        class="bg-amber-400 text-[#1E083B] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-amber-300 transition">
-                        Book This Treatment
-                    </button>
-                </div>
-                <h4 data-i18n="gallery_title" class="text-sm font-semibold text-gray-700 mb-3">Case Results Gallery</h4>
-                <div id="serviceGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-            </div>
-        </div>
-    </section>
+    @include('homepage.case-results')
 
     <!-- Who We Are (Dynamic DB Section) -->
     <section id="whoWeAreSection" class="py-14 bg-white border-y border-purple-100">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <span data-i18n="about_badge" class="text-xs font-bold uppercase tracking-widest text-purple-700">About
                 Benew®</span>
-            <h2 id="whoWeAreTitle" class="text-3xl font-serif-display font-bold text-[#1E083B] mt-2"></h2>
-            <p id="whoWeAreSubtitle" class="text-purple-700 font-medium mt-2"></p>
+            <h2 id="whoWeAreTitle" class="text-3xl font-serif-display font-bold text-[#1E083B] mt-2">{{ $whoWeAre?->title_en ?? config('about-benew.title_en') }}</h2>
+            <p id="whoWeAreSubtitle" class="text-purple-700 font-medium mt-2" @if (!$whoWeAre?->subtitle_en) hidden @endif>{{ $whoWeAre?->subtitle_en }}</p>
             <p id="whoWeAreBody"
                 class="mt-5 text-gray-600 leading-relaxed text-base sm:text-lg max-w-3xl mx-auto whitespace-pre-line">
+                {{ $whoWeAre?->body_en ?? config('about-benew.body_en') }}
             </p>
         </div>
     </section>
+
+    @include('homepage.medical-services')
 
     <!-- Footer -->
     <footer id="footerSection" class="bg-benew-gradient text-white py-12">
@@ -324,24 +312,29 @@
             <div>
                 <img src="{{ asset('images/benew-logo-white.png') }}" alt="Benew® — Be New To Be Fine" width="712"
                     height="248" loading="lazy" class="h-12 w-auto object-contain mb-4">
-                <p data-i18n="footer_tagline" class="text-purple-200 text-sm">Be New To Be Fine — Dental Treatments
-                    &amp; Plastic Surgery.</p>
+                <p data-i18n="footer_tagline" class="text-purple-200 text-sm">Be New To Be Fine — Dental Treatments,
+                    Plastic Surgery &amp; Hair Transplantation.</p>
             </div>
             <div class="space-y-2.5 text-sm">
                 <h3 data-i18n="footer_contact" class="font-bold text-amber-300 uppercase tracking-wider text-xs mb-3">
-                    Contact &amp; Location</h3>
-                <p>Phone: <a href="tel:{{ preg_replace('/\s+/', '', $clinic['phone']) }}"
-                        class="underline hover:text-amber-300" dir="ltr">{{ $clinic['phone'] }}</a></p>
-                <p>Location: <a href="{{ $clinic['maps_url'] }}" target="_blank" rel="noopener" id="clinicAddressLink"
-                        class="underline hover:text-amber-300">{{ $clinic['address_en'] }}</a></p>
+                    Contact Us</h3>
+                <p><span data-i18n="contact_phone">Phone</span>
+                    <a href="tel:{{ preg_replace('/\s+/', '', $clinic['phone']) }}"
+                        class="block underline hover:text-amber-300"><bdi>{{ $clinic['phone'] }}</bdi></a>
+                    <a href="tel:{{ preg_replace('/\s+/', '', $clinic['phone_secondary']) }}"
+                        class="block underline hover:text-amber-300"><bdi>{{ $clinic['phone_secondary'] }}</bdi></a>
+                </p>
+                <p><span data-i18n="contact_email">Email</span>
+                    <a href="mailto:{{ $clinic['email'] }}" class="block underline hover:text-amber-300"><bdi>{{ $clinic['email'] }}</bdi></a>
+                </p>
             </div>
             <div>
                 <h3 data-i18n="footer_follow" class="font-bold text-amber-300 uppercase tracking-wider text-xs mb-3">
                     Follow Us</h3>
                 <div class="flex flex-wrap gap-2.5 text-xs">
-                    <a href="{{ $clinic['social']['instagram'] }}" target="_blank"
+                    <a href="{{ $clinic['social']['instagram'] }}" target="_blank" rel="noopener noreferrer"
                         class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">Instagram</a>
-                    <a href="{{ $clinic['social']['facebook'] }}" target="_blank"
+                    <a href="{{ $clinic['social']['facebook'] }}" target="_blank" rel="noopener noreferrer"
                         class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">Facebook</a>
                     <a href="{{ $clinic['social']['tiktok'] }}" target="_blank"
                         class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">TikTok</a>
@@ -355,7 +348,9 @@
         <div
             class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-purple-300">
             <span data-i18n="footer_copy">&copy; {{ date('Y') }} Benew® Clinic. All rights reserved.</span>
-            <span>Powered by <a href="https://threedigitsoftware.com" target="_blank" rel="noopener noreferrer"
+            <a href="{{ $clinic['website'] }}" target="_blank" rel="noopener noreferrer"
+                class="text-amber-300 hover:underline font-semibold" dir="ltr">benewclinic.net ↗</a>
+            <span><span data-i18n="powered_by">Powered by</span> <a href="https://threedigitsoftware.com" target="_blank" rel="noopener noreferrer"
                     class="text-amber-300 hover:underline font-semibold">Threedigitsoftware</a></span>
         </div>
     </footer>
@@ -369,19 +364,38 @@
             class="flex-1 text-center bg-emerald-500 text-white font-semibold text-xs py-2.5 rounded-lg">WhatsApp</a>
         <a href="#heroFormCard" data-i18n="mob_book"
             class="flex-1 text-center bg-[#2B0C54] text-white font-semibold text-xs py-2.5 rounded-lg">Book Now</a>
+        <a href="{{ $clinic['website'] }}" target="_blank" rel="noopener noreferrer" data-i18n="nav_live"
+            class="flex-1 text-center bg-purple-50 text-[#1E083B] font-semibold text-xs py-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-700">Live Website ↗</a>
     </div>
 
     <script>
         let currentLang = 'en';
-        const allServices = @json($services->load('caseImages'));
-        const dentalServices = allServices.filter(s => s.category === 'dental');
-        const whoWeAreData = @json($whoWeAre);
-        const clinicAddress = { en: @json($clinic['address_en']), ar: @json($clinic['address_ar']) };
-        let activeServiceId = dentalServices[0]?.id || 1;
+        const allServices = {{ Illuminate\Support\Js::from($services) }};
+        const medicalInterests = {{ Illuminate\Support\Js::from($medicalServices->map(fn ($service) => [
+            'name_en' => $service['interest'],
+            'name_ar' => $service['title_ar'],
+            'name_it' => $service['title_it'],
+        ])->values()) }};
+        const medicalText = Array.from(document.querySelectorAll('[data-medical-ar]'), element => ({
+            element, en: element.textContent, ar: element.dataset.medicalAr, it: element.dataset.medicalIt,
+        }));
+        const caseSlides = Array.from(document.querySelectorAll('[data-case-slide]'));
+        const caseSplit = document.getElementById('caseSplit');
+        const caseComparison = document.getElementById('caseComparison');
+        const caseCounter = document.getElementById('caseCounter');
+        let activeCaseIndex = 0;
+        const whoWeAreData = {{ Illuminate\Support\Js::from([
+            ...config('about-benew'),
+            ...($whoWeAre?->toArray() ?? []),
+            ...config('homepage-italian.about'),
+        ]) }};
+        const italianTreatments = {{ Illuminate\Support\Js::from(config('homepage-italian.treatments')) }};
 
         const i18n = {
             en: {
+                page_title: 'Benew® | Be New To Be Fine — Dental & Plastic Surgery Clinic', home_link: 'Benew Clinic Home',
                 nav_services: 'Dental Services', nav_who: 'Who We Are', nav_contact: 'Contact', nav_book: 'Book Consultation',
+                nav_live: 'Live Website ↗',
                 hero_badge: 'Precision Dental & Aesthetic Care',
                 hero_title: 'Transform Your Smile with <span class="text-amber-300">Benew®</span>',
                 hero_desc: 'From Emax Veneer Lenses and Dental Implants to Laser Whitening and Orthodontics, our specialists deliver pain-free, natural-looking dental treatments tailored to your facial harmony.',
@@ -394,14 +408,23 @@
                 form_title: 'Contact Us & Free Assessment', form_subtitle: 'Leave your details and our dental coordinator will contact you shortly.',
                 label_name: 'Full Name *', label_phone: 'Phone / WhatsApp *', label_email: 'Email (Optional)',
                 label_service: 'Treatment of Interest *', label_notes: 'Notes / Questions', btn_submit: 'Request Free Consultation',
-                services_title: 'Our Dental Treatments & Case Results', services_sub: 'Tap any of the 14 treatments below to view details and clinical case results.',
-                btn_book_service: 'Book This Treatment', gallery_title: 'Case Results Gallery',
-                about_badge: 'About Benew®', footer_tagline: 'Be New To Be Fine — Dental Treatments & Plastic Surgery.',
-                footer_contact: 'Contact & Location', footer_follow: 'Follow Us', footer_copy: '© {{ date("Y") }} Benew® Clinic. All rights reserved.',
+                case_title: 'Case Results', case_before: 'Before', case_after: 'After',
+                case_previous: 'Previous', case_next: 'Next', case_split: 'Before and after comparison',
+                case_count: (index, total) => `Case ${index} of ${total}`,
+                case_value: percent => `${percent}% Before`,
+                about_badge: 'About Benew®', footer_tagline: 'Be New To Be Fine — Dental Treatments, Plastic Surgery & Hair Transplantation.',
+                footer_contact: 'Contact Us', contact_phone: 'Phone', contact_email: 'Email', footer_follow: 'Follow Us',
+                footer_copy: '© {{ date("Y") }} Benew® Clinic. All rights reserved.',
+                language: 'Language', guide_demo: 'Demo', guide_select: 'Select for Free Assessment',
+                guide_prev: 'Previous services', guide_next: 'Next services', powered_by: 'Powered by',
+                form_success: 'Thank you! Our Benew team will contact you shortly.', form_invalid: 'Please check your details and try again.',
+                form_network: 'Network error. Please try again.',
                 mob_call: 'Call', mob_wa: 'WhatsApp', mob_book: 'Book Now'
             },
             ar: {
+                page_title: 'Benew® | عيادة الأسنان والجراحة التجميلية', home_link: 'الصفحة الرئيسية لعيادة Benew',
                 nav_services: 'خدمات الأسنان', nav_who: 'من نحن', nav_contact: 'تواصل معنا', nav_book: 'احجز استشارة',
+                nav_live: 'الموقع المباشر ↗',
                 hero_badge: 'رعاية دقيقة للأسنان والطب التجميلي',
                 hero_title: 'جدّد ابتسامتك مع <span class="text-amber-300">Benew®</span>',
                 hero_desc: 'من عدسات الإيماكس وزراعة الأسنان إلى تبييض الليزر وتقويم الأسنان، يقدم أطباؤنا علاجات أسنان بدون ألم وبنتائج طبيعية متناغمة مع ملامح وجهك.',
@@ -414,11 +437,47 @@
                 form_title: 'تواصل معنا واحصل على تقييم مجاني', form_subtitle: 'اترك بياناتك وسيتواصل معك منسق العيادة في أقرب وقت.',
                 label_name: 'الاسم الكامل *', label_phone: 'رقم الهاتف / الواتساب *', label_email: 'البريد الإلكتروني (اختياري)',
                 label_service: 'الخدمة المطلوبة *', label_notes: 'ملاحظات أو استفسارات', btn_submit: 'اطلب استشارة مجانية',
-                services_title: 'علاجات الأسنان ونتائج الحالات', services_sub: 'اختر أياً من الخدمات الـ 14 أدناه للاطلاع على التفاصيل وصور الحالات السريرية.',
-                btn_book_service: 'احجز هذه الخدمة', gallery_title: 'معرض نتائج الحالات',
-                about_badge: 'عن عيادة Benew®', footer_tagline: 'Be New To Be Fine — علاجات الأسنان وجراحة التجميل.',
-                footer_contact: 'التواصل والموقع', footer_follow: 'تابعنا', footer_copy: '© {{ date("Y") }} عيادة Benew®. جميع الحقوق محفوظة.',
+                case_title: 'نتائج الحالات', case_before: 'قبل', case_after: 'بعد',
+                case_previous: 'السابق', case_next: 'التالي', case_split: 'مقارنة الصور قبل العلاج وبعده',
+                case_count: (index, total) => `الحالة ${index} من ${total}`,
+                case_value: percent => `${percent}٪ من صورة قبل العلاج`,
+                about_badge: 'عن عيادة Benew®', footer_tagline: 'Be New To Be Fine — علاجات الأسنان وجراحة التجميل وزراعة الشعر.',
+                footer_contact: 'تواصل معنا', contact_phone: 'الهاتف', contact_email: 'البريد الإلكتروني', footer_follow: 'تابعنا',
+                footer_copy: '© {{ date("Y") }} عيادة Benew®. جميع الحقوق محفوظة.',
+                language: 'اللغة', guide_demo: 'توضيحي', guide_select: 'اختر هذه الخدمة للحجز',
+                guide_prev: 'الخدمات السابقة', guide_next: 'الخدمات التالية', powered_by: 'تنفيذ',
+                form_success: 'تم استلام طلبك بنجاح! سيتواصل معك فريقنا قريباً.', form_invalid: 'يرجى التحقق من بياناتك والمحاولة مرة أخرى.',
+                form_network: 'حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.',
                 mob_call: 'اتصال', mob_wa: 'واتساب', mob_book: 'احجز الآن'
+            },
+            it: {
+                page_title: 'Benew® | Clinica odontoiatrica e di chirurgia plastica', home_link: 'Pagina iniziale della clinica Benew',
+                nav_services: 'Servizi dentali', nav_who: 'Chi siamo', nav_contact: 'Contatti', nav_book: 'Prenota una consulenza',
+                nav_live: 'Sito ufficiale ↗', language: 'Lingua',
+                hero_badge: 'Odontoiatria e medicina estetica di precisione',
+                hero_title: 'Rinnova il tuo sorriso con <span class="text-amber-300">Benew®</span>',
+                hero_desc: 'Dalle faccette E-max e dagli impianti dentali allo sbiancamento laser e all’ortodonzia, i nostri specialisti offrono trattamenti confortevoli dai risultati naturali, nel rispetto dell’armonia del viso.',
+                stat_1_title: '14 servizi dentali', stat_1_sub: 'Cura completa del sorriso',
+                stat_2_title: 'Medici specialisti', stat_2_sub: 'Materiali certificati',
+                stat_3_title: 'Chirurgia plastica', stat_3_sub: 'Percorsi estetici completi',
+                hero_guide_badge: '✦ Guida illustrata ai trattamenti',
+                hero_guide_title: 'Scopri tutti i servizi e come funzionano',
+                hero_guide_sub: 'Scorri le schede illustrate e seleziona un trattamento per ritrovarlo nel modulo di consulenza qui sopra.',
+                guide_demo: 'Dimostrazione', guide_select: 'Seleziona per una valutazione gratuita',
+                guide_prev: 'Trattamento precedente', guide_next: 'Trattamento successivo',
+                form_title: 'Contattaci per una valutazione gratuita', form_subtitle: 'Lascia i tuoi recapiti e il nostro coordinatore ti contatterà a breve.',
+                label_name: 'Nome e cognome *', label_phone: 'Telefono / WhatsApp *', label_email: 'Email (facoltativa)',
+                label_service: 'Trattamento di interesse *', label_notes: 'Note o domande', btn_submit: 'Richiedi una consulenza gratuita',
+                form_success: 'Grazie! Il team Benew ti contatterà a breve.', form_invalid: 'Controlla i dati inseriti e riprova.',
+                form_network: 'Errore di connessione. Riprova.',
+                case_title: 'Risultati clinici', case_before: 'Prima', case_after: 'Dopo',
+                case_previous: 'Precedente', case_next: 'Successivo', case_split: 'Confronto prima e dopo',
+                case_count: (index, total) => `Caso ${index} di ${total}`,
+                case_value: percent => `${percent}% dell’immagine prima del trattamento`,
+                about_badge: 'La clinica Benew®', footer_tagline: 'Be New To Be Fine — Odontoiatria, chirurgia plastica e trapianto di capelli.',
+                footer_contact: 'Contattaci', contact_phone: 'Telefono', contact_email: 'Email', footer_follow: 'Seguici',
+                footer_copy: '© {{ date("Y") }} Clinica Benew®. Tutti i diritti riservati.',
+                mob_call: 'Chiama', mob_wa: 'WhatsApp', mob_book: 'Prenota', powered_by: 'Realizzato da'
             }
         };
 
@@ -442,11 +501,11 @@
         };
 
         const heroFilters = [
-            { key: 'all', en: 'All (15)', ar: 'الكل (15)' },
-            { key: 'smile', en: 'Smile & Whitening', ar: 'الابتسامة والتبييض' },
-            { key: 'crowns', en: 'Crowns & Care', ar: 'التيجان والعلاج' },
-            { key: 'implants', en: 'Implants & Ortho', ar: 'الزراعة والتقويم' },
-            { key: 'aesthetic', en: 'Plastic Surgery', ar: 'جراحة التجميل' }
+            { key: 'all', en: 'All (15)', ar: 'الكل (15)', it: 'Tutti (15)' },
+            { key: 'smile', en: 'Smile & Whitening', ar: 'الابتسامة والتبييض', it: 'Sorriso e sbiancamento' },
+            { key: 'crowns', en: 'Crowns & Care', ar: 'التيجان والعلاج', it: 'Corone e cure dentali' },
+            { key: 'implants', en: 'Implants & Ortho', ar: 'الزراعة والتقويم', it: 'Impianti e ortodonzia' },
+            { key: 'aesthetic', en: 'Plastic Surgery', ar: 'جراحة التجميل', it: 'Chirurgia plastica' }
         ];
 
         function renderHeroVisualGuide() {
@@ -465,7 +524,7 @@
                 btn.className = active
                     ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-[#1E083B] shadow-sm whitespace-nowrap transition'
                     : 'px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 text-purple-100 hover:bg-white/20 border border-white/10 whitespace-nowrap transition';
-                btn.textContent = currentLang === 'ar' ? f.ar : f.en;
+                btn.textContent = f[currentLang];
                 btn.addEventListener('click', () => {
                     activeHeroFilter = f.key;
                     renderHeroVisualGuide();
@@ -497,10 +556,10 @@
                     <div class="relative aspect-[16/10] bg-[#16042C] overflow-hidden border-b border-white/10">
                         <img src="${imgSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}'" alt="${svcName(s)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         <span class="absolute top-2.5 start-2.5 px-2.5 py-0.5 rounded-full bg-[#1E083B]/85 backdrop-blur-md border border-white/15 text-[11px] font-bold text-amber-300">
-                            #${num} · ${currentLang === 'ar' ? meta.tag_ar : meta.tag_en}
+                            #${num} · ${currentLang === 'it' ? italianTreatments[s.slug]?.[2] ?? 'Trattamento' : meta['tag_' + currentLang]}
                         </span>
                         <span class="absolute top-2.5 end-2.5 px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-md text-[10px] font-medium text-purple-100">
-                            ${currentLang === 'ar' ? 'توضيحي' : 'Demo'}
+                            ${i18n[currentLang].guide_demo}
                         </span>
                     </div>
                     <div class="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -511,10 +570,10 @@
                         <div class="space-y-2.5 pt-1">
                             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/10 text-[11px] text-amber-200 font-medium">
                                 <span>✦</span>
-                                <span>${currentLang === 'ar' ? meta.note_ar : meta.note_en}</span>
+                                <span>${currentLang === 'it' ? italianTreatments[s.slug]?.[3] ?? 'Piano personalizzato con uno specialista' : meta['note_' + currentLang]}</span>
                             </div>
                             <div class="flex items-center justify-between text-xs font-bold text-amber-300 pt-1 border-t border-white/10">
-                                <span>${currentLang === 'ar' ? 'اختر هذه الخدمة للحجز' : 'Select for Free Assessment'}</span>
+                                <span>${i18n[currentLang].guide_select}</span>
                                 <span aria-hidden="true" class="transition-transform group-hover:translate-x-0.5">${currentLang === 'ar' ? '&#8592;' : '&#8594;'}</span>
                             </div>
                         </div>
@@ -526,11 +585,6 @@
                         select.value = s.name_en;
                         select.classList.add('ring-2', 'ring-amber-400');
                         setTimeout(() => select.classList.remove('ring-2', 'ring-amber-400'), 1600);
-                    }
-                    if (s.category === 'dental') {
-                        activeServiceId = s.id;
-                        renderServices();
-                        renderActivePanel();
                     }
                     document.getElementById('heroFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 });
@@ -549,14 +603,26 @@
             const dirFactor = currentLang === 'ar' ? -1 : 1;
             trackEl.scrollBy({ left: dirFactor * 310, behavior: 'smooth' });
         });
-        function svcName(s) { return currentLang === 'ar' ? s.name_ar : s.name_en; }
-        function svcDesc(s) { return currentLang === 'ar' ? s.short_description_ar : s.short_description_en; }
+        function svcName(s) {
+            return s['name_' + currentLang] ?? (currentLang === 'it' ? italianTreatments[s.slug]?.[0] : null) ?? s.name_en;
+        }
+
+        function svcDesc(s) {
+            return s['short_description_' + currentLang] ?? (currentLang === 'it' ? italianTreatments[s.slug]?.[1] : null) ?? s.short_description_en;
+        }
 
         function applyTranslations() {
             const dict = i18n[currentLang];
             document.documentElement.lang = currentLang;
             document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-            document.getElementById('btnLangToggle').textContent = currentLang === 'ar' ? 'EN' : 'عربي';
+            document.title = dict.page_title;
+            document.getElementById('homepageBrandLink').setAttribute('aria-label', dict.home_link);
+            document.getElementById('languageSwitcher').setAttribute('aria-label', dict.language);
+            document.querySelectorAll('[data-language]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.language === currentLang));
+            });
+            document.getElementById('btnHeroPrev').setAttribute('aria-label', dict.guide_prev);
+            document.getElementById('btnHeroNext').setAttribute('aria-label', dict.guide_next);
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const k = el.getAttribute('data-i18n');
                 if (dict[k]) {
@@ -564,72 +630,78 @@
                     else el.textContent = dict[k];
                 }
             });
-            document.getElementById('clinicAddressLink').textContent = clinicAddress[currentLang];
-            if (whoWeAreData) {
-                document.getElementById('whoWeAreTitle').textContent = currentLang === 'ar' ? whoWeAreData.title_ar : whoWeAreData.title_en;
-                document.getElementById('whoWeAreSubtitle').textContent = currentLang === 'ar' ? (whoWeAreData.subtitle_ar || '') : (whoWeAreData.subtitle_en || '');
-                document.getElementById('whoWeAreBody').textContent = currentLang === 'ar' ? whoWeAreData.body_ar : whoWeAreData.body_en;
-            }
-            renderServices();
-            renderActivePanel();
+            document.getElementById('whoWeAreTitle').textContent = whoWeAreData['title_' + currentLang];
+            const aboutSubtitle = document.getElementById('whoWeAreSubtitle');
+            aboutSubtitle.textContent = whoWeAreData['subtitle_' + currentLang] ?? '';
+            aboutSubtitle.hidden = !aboutSubtitle.textContent;
+            document.getElementById('whoWeAreBody').textContent = whoWeAreData['body_' + currentLang];
+            renderConsultationOptions();
             renderHeroVisualGuide();
-        }
-
-        function renderServices() {
-            const grid = document.getElementById('serviceButtonsGrid');
-            const select = document.getElementById('leadService');
-            const prev = select.value;
-            grid.innerHTML = '';
-            select.innerHTML = '';
-            dentalServices.forEach(s => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = s.id === activeServiceId
-                    ? 'text-start px-3.5 py-3 rounded-xl border border-purple-200 text-xs sm:text-sm font-medium bg-[#2B0C54] text-white shadow-md transition'
-                    : 'text-start px-3.5 py-3 rounded-xl border border-purple-100 text-xs sm:text-sm font-medium bg-white text-gray-700 hover:bg-purple-50 transition';
-                btn.textContent = svcName(s);
-                btn.addEventListener('click', () => { activeServiceId = s.id; renderServices(); renderActivePanel(); });
-                grid.appendChild(btn);
+            medicalText.forEach(text => { text.element.textContent = text[currentLang]; });
+            document.querySelectorAll('[data-alt-en]').forEach(image => {
+                image.alt = image.getAttribute('data-alt-' + currentLang) ?? '';
+                if (!image.alt && image.dataset.casePhoto) {
+                    image.alt = dict['case_' + image.dataset.casePhoto];
+                }
             });
-            allServices.forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.name_en;
-                opt.textContent = svcName(s);
-                select.appendChild(opt);
-            });
-            if (prev) select.value = prev;
-        }
-
-        function renderActivePanel() {
-            const s = dentalServices.find(x => x.id === activeServiceId) || dentalServices[0];
-            if (!s) return;
-            document.getElementById('activeServiceTitle').textContent = svcName(s);
-            document.getElementById('activeServiceDesc').textContent = svcDesc(s) || '';
-            const gal = document.getElementById('serviceGalleryGrid');
-            gal.innerHTML = '';
-            if (!s.case_images || !s.case_images.length) {
-                gal.innerHTML = `<div class="col-span-full rounded-xl bg-[#F6F3FA] p-6 text-center text-sm text-gray-500">${currentLang === 'ar' ? 'لا توجد صور حالات بعد لهذه الخدمة.' : 'No case photos uploaded yet for this treatment.'
-                    }</div>`;
-                return;
+            if (caseSplit) {
+                caseSplit.setAttribute('aria-label', dict.case_split);
+                renderCaseCounter();
+                renderCaseSplit();
             }
-            s.case_images.forEach(img => {
-                const card = document.createElement('div');
-                card.className = 'rounded-xl overflow-hidden border border-purple-100 bg-gray-50';
-                card.innerHTML = `<img src="${img.image_url}" alt="${img.caption || ''}" class="w-full h-48 object-cover">` +
-                    (img.caption ? `<p class="p-2.5 text-xs text-gray-600 font-medium">${img.caption}</p>` : '');
-                gal.appendChild(card);
-            });
         }
 
-        document.getElementById('btnLangToggle').addEventListener('click', () => {
-            currentLang = currentLang === 'en' ? 'ar' : 'en';
-            applyTranslations();
+        function renderConsultationOptions() {
+            const select = document.getElementById('leadService');
+            const previous = select.value;
+            const options = [...allServices];
+            medicalInterests.forEach(interest => {
+                if (!options.some(option => option.name_en === interest.name_en)) options.push(interest);
+            });
+            select.replaceChildren(...options.map(option => new Option(svcName(option), option.name_en)));
+            if (previous) select.value = previous;
+        }
+
+        function renderCaseSplit() {
+            caseComparison.style.setProperty('--case-split', caseSplit.value + '%');
+            const percent = new Intl.NumberFormat(currentLang).format(caseSplit.value);
+            caseSplit.setAttribute('aria-valuetext', i18n[currentLang].case_value(percent));
+        }
+
+        function renderCaseCounter() {
+            if (!caseCounter) return;
+            const numbers = new Intl.NumberFormat(currentLang);
+            caseCounter.textContent = i18n[currentLang].case_count(
+                numbers.format(activeCaseIndex + 1), numbers.format(caseSlides.length)
+            );
+        }
+
+        function openCase(step) {
+            caseSlides[activeCaseIndex].hidden = true;
+            activeCaseIndex = (activeCaseIndex + step + caseSlides.length) % caseSlides.length;
+            caseSlides[activeCaseIndex].hidden = false;
+            caseSplit.value = 50;
+            renderCaseSplit();
+            renderCaseCounter();
+        }
+
+        caseSplit?.addEventListener('input', renderCaseSplit);
+        document.getElementById('casePrevious')?.addEventListener('click', () => openCase(-1));
+        document.getElementById('caseNext')?.addEventListener('click', () => openCase(1));
+
+        document.querySelectorAll('[data-consultation-interest]').forEach(link => {
+            link.addEventListener('click', () => {
+                const select = document.getElementById('leadService');
+                select.value = link.dataset.consultationInterest;
+                select.focus({ preventScroll: true });
+            });
         });
 
-        document.getElementById('btnBookSelectedService').addEventListener('click', () => {
-            const s = dentalServices.find(x => x.id === activeServiceId);
-            if (s) document.getElementById('leadService').value = s.name_en;
-            document.getElementById('heroFormCard').scrollIntoView({ behavior: 'smooth' });
+        document.querySelectorAll('[data-language]').forEach(button => {
+            button.addEventListener('click', () => {
+                currentLang = button.dataset.language;
+                applyTranslations();
+            });
         });
 
         document.getElementById('leadForm').addEventListener('submit', async (e) => {
@@ -658,16 +730,16 @@
                 });
                 const data = await res.json();
                 if (!res.ok) {
-                    errBox.textContent = data.message || 'Validation error.';
+                    errBox.textContent = currentLang === 'en' ? data.message || i18n.en.form_invalid : i18n[currentLang].form_invalid;
                     errBox.classList.remove('hidden');
                     return;
                 }
-                okBox.textContent = currentLang === 'ar' ? 'تم استلام طلبك بنجاح! سيتواصل معك فريقنا قريباً.' : data.message;
+                okBox.textContent = i18n[currentLang].form_success;
                 okBox.classList.remove('hidden');
                 document.getElementById('leadForm').reset();
                 if (typeof fbq === 'function') fbq('track', 'Lead');
             } catch (err) {
-                errBox.textContent = 'Network error. Please try again.';
+                errBox.textContent = i18n[currentLang].form_network;
                 errBox.classList.remove('hidden');
             }
         });
