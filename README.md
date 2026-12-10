@@ -9,16 +9,21 @@
    php artisan key:generate
    ```
 2. Configure your MySQL database & clinic contact details inside `.env`.
-3. Run migrations, seed the 14 bilingual dental services + default admin user, and link storage:
+3. Run migrations and seed the 14 bilingual dental services + default admin user:
    ```bash
    php artisan migrate --seed
-   php artisan storage:link
    ```
 4. Start the server (accessible from your **mobile phone** on the same Wi-Fi):
    ```bash
    php artisan serve --host=0.0.0.0 --port=8000
    ```
    Open `http://<YOUR_PC_LOCAL_IP>:8000` on your mobile browser.
+
+## Case images on shared hosting
+
+Laravel serves uploaded case images at `/storage/cases/...`. No storage symlink is required. Keep existing uploads in `storage/app/public/cases` and ensure PHP can write to `storage/app/public`.
+
+If a failed setup left a broken `public/storage` link or an empty directory at that path, remove that link or empty directory so requests reach Laravel. Keep uploaded files in `storage/app/public/cases`. Clear the route cache with `php artisan route:clear` after deploying.
 
 ## Admin Access (Direct URL Only)
 - **URL:** `/admin/login`

@@ -101,8 +101,9 @@ jobs:
             cd '$TARGET_DIR'
             mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
             chmod -R 775 storage bootstrap/cache
-            rm -rf public/storage
-            php artisan storage:link
+            if [ -L public/storage ]; then
+              unlink public/storage
+            fi
             php artisan migrate --seed --force
             php artisan optimize:clear
             php artisan optimize
