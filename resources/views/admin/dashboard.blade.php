@@ -207,6 +207,8 @@
         <!-- Case Images -->
         <div x-show="tab==='cases'" x-cloak class="bg-white rounded-2xl shadow-sm border border-purple-100/80 p-4 sm:p-6 space-y-5">
             <h2 class="text-lg font-bold" x-text="lang==='ar' ? 'رفع صور الحالات لكل خدمة' : 'Manage Case Images per Service'"></h2>
+            <p x-show="caseUploadError" x-cloak x-text="caseUploadError" role="alert"
+                class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"></p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div>
                     <label class="block text-xs font-semibold mb-1">Service</label>
@@ -290,6 +292,7 @@
                 selectedServiceId: {{ $services->first()?->id ?? 1 }},
                 currentCaseImages: [],
                 caseCaption: '',
+                caseUploadError: '',
                 whoWeAre: {
                     title_en: @json($whoWeAre->title_en ?? 'Who We Are'),
                     title_ar: @json($whoWeAre->title_ar ?? 'من نحن'),
@@ -364,18 +367,29 @@
                 async uploadCases(e) {
                     const files = e.target.files;
                     if (!files.length) return;
+                    this.caseUploadError = '';
+                    this.notice = '';
                     const fd = new FormData();
                     for (const f of files) fd.append('images[]', f);
                     fd.append('caption', this.caseCaption);
-                    const res = await fetch('/api/v1/admin/services/' + this.selectedServiceId + '/cases', {
-                        method: 'POST', headers: headers(), body: fd,
-                    });
-                    const json = await res.json();
-                    if (res.ok) {
+                    try {
+                        const res = await fetch('/api/v1/admin/services/' + this.selectedServiceId + '/cases', {
+                            method: 'POST', headers: headers(), body: fd,
+                        });
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            const errors = json.errors ?? {};
+                            this.caseUploadError = Object.values(errors).flat().join(' ') || json.message || (this.lang === 'ar' ? 'تعذّر رفع الصور.' : 'Image upload failed.');
+                            return;
+                        }
                         const svc = this.services.find(s => s.id == this.selectedServiceId);
                         svc.case_images = [...(svc.case_images || []), ...json.data];
                         this.loadSelectedServiceImages();
-                        this.notice = 'Case images uploaded.';
+                        this.notice = this.lang === 'ar' ? 'تم رفع صور الحالات بنجاح.' : 'Case images uploaded.';
+                    } catch {
+                        this.caseUploadError = this.lang === 'ar' ? 'تعذّر الاتصال بالخادم.' : 'Could not reach the server.';
+                    } finally {
+                        e.target.value = '';
                     }
                 },
                 async deleteCase(id) {

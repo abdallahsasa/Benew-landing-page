@@ -146,6 +146,31 @@ class HomepageMediaTest extends TestCase
         $this->get('/')->assertDontSee('hair photo')->assertSee('spine photo');
     }
 
+    public function test_uploaded_images_are_served_without_storage_symlink(): void
+    {
+        $this->seed();
+        Storage::fake('public');
+        $this->actingAs(User::firstOrFail());
+
+        $service = Service::firstOrFail();
+        $caseUrl = $this->post('/api/v1/admin/services/'.$service->id.'/cases', ['images' => [$this->upload('Case')['file']]])
+            ->assertCreated()->json('data.0.image_url');
+        $casePath = parse_url($caseUrl, PHP_URL_PATH);
+        $this->get($casePath)
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $homepageUrl = $this->post(self::SERVICES.'dental', ['_method' => 'PATCH', 'photo' => $this->upload('Dental')])
+            ->assertOk()->json('data.url');
+        $homepagePath = parse_url($homepageUrl, PHP_URL_PATH);
+        $this->get($homepagePath)
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->get('/storage/homepage-media/nonexistent.png')->assertNotFound();
+        $this->get('/storage/homepage-media/bad.php')->assertForbidden();
+    }
+
     private function upload(string $alt): array
     {
         return [

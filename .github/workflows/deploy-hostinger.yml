@@ -99,10 +99,12 @@ jobs:
           ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "
             set -e
             cd '$TARGET_DIR'
-            mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+            mkdir -p storage/app/public/cases storage/app/public/homepage-media storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
             chmod -R 775 storage bootstrap/cache
             if [ -L public/storage ]; then
               unlink public/storage
+            elif [ -d public/storage ]; then
+              rmdir public/storage 2>/dev/null || true
             fi
             php artisan migrate --seed --force
             php artisan optimize:clear

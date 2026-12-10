@@ -23,6 +23,11 @@ class CaseImageController extends Controller
 
         foreach ($request->file('images') as $file) {
             $path = $file->store('cases/' . $service->slug, 'public');
+            if (!$path) {
+                return response()->json([
+                    'message' => 'Failed to save uploaded image. Please check storage permissions.',
+                ], 500);
+            }
             $created[] = CaseImage::create([
                 'service_id' => $service->id,
                 'image_path' => $path,

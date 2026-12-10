@@ -10,11 +10,23 @@ class CaseImageController extends Controller
 {
     public function show(string $serviceSlug, string $filename): StreamedResponse
     {
+        return $this->servePublicFile("cases/{$serviceSlug}/{$filename}", $filename);
+    }
+
+    public function showHomepageMedia(string $filename): StreamedResponse
+    {
+        return $this->servePublicFile("homepage-media/{$filename}", $filename);
+    }
+
+    private function servePublicFile(string $path, string $filename): StreamedResponse
+    {
         $disk = Storage::disk('public');
-        $path = "cases/{$serviceSlug}/{$filename}";
 
         abort_unless($disk->fileExists($path), 404);
 
-        return $disk->response($path, $filename, ['X-Content-Type-Options' => 'nosniff']);
+        return $disk->response($path, $filename, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
     }
 }
