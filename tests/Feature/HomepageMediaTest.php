@@ -163,9 +163,10 @@ class HomepageMediaTest extends TestCase
         $homepageUrl = $this->post(self::SERVICES.'dental', ['_method' => 'PATCH', 'photo' => $this->upload('Dental')])
             ->assertOk()->json('data.url');
         $homepagePath = parse_url($homepageUrl, PHP_URL_PATH);
-        $this->get($homepagePath)
+        $homepageResponse = $this->get($homepagePath)
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $homepageResponse->streamedContent());
 
         $this->get('/storage/homepage-media/nonexistent.png')->assertNotFound();
         $this->get('/storage/homepage-media/bad.php')->assertForbidden();
