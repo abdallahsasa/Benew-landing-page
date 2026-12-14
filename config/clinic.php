@@ -1,8 +1,14 @@
 <?php
 
+$formatPhone = static function (string $phone): string {
+    $number = preg_replace('/\s+/', '', $phone);
+
+    return preg_replace('/^(\+90)(\d{3})(\d{3})(\d{2})(\d{2})$/D', '$1 $2 $3 $4 $5', $number);
+};
+
 return [
-    'phone' => env('CLINIC_PHONE', '+905065444446'),
-    'phone_secondary' => env('CLINIC_PHONE_SECONDARY', '+905065444447'),
+    'phone' => $formatPhone(env('CLINIC_PHONE', '+905065444446')),
+    'phone_secondary' => $formatPhone(env('CLINIC_PHONE_SECONDARY', '+905015444447')),
     'email' => env('CLINIC_EMAIL', 'info@benewclinic.net'),
     'website' => env('CLINIC_WEBSITE', 'https://benewclinic.net/'),
     'whatsapp' => env('CLINIC_WHATSAPP', '905065444446'),
