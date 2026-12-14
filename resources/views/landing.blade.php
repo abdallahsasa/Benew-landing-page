@@ -371,7 +371,12 @@
     <script>
         let currentLang = 'en';
         const allServices = {{ Illuminate\Support\Js::from($services) }};
-        const medicalInterests = {{ Illuminate\Support\Js::from($medicalServices->map(fn ($service) => [
+        const dentalInterests = {
+            'emax-veneer-lenses': { name_en: 'Hollywood Smile', name_ar: 'ابتسامة هوليوود', name_it: 'Hollywood Smile' },
+            'dental-implant': { name_en: 'Implant', name_ar: 'زراعة الأسنان', name_it: 'Impianto dentale' },
+            'orthodontic': { name_en: 'Invisalign', name_ar: 'إنفزلاين', name_it: 'Invisalign' },
+        };
+        const medicalInterests = {{ Illuminate\Support\Js::from($medicalServices->except('dental')->map(fn ($service) => [
             'name_en' => $service['interest'],
             'name_ar' => $service['title_ar'],
             'name_it' => $service['title_it'],
@@ -582,7 +587,7 @@
                 card.addEventListener('click', () => {
                     const select = document.getElementById('leadService');
                     if (select) {
-                        select.value = s.name_en;
+                        select.value = s.category === 'dental' ? dentalInterests[s.slug]?.name_en ?? '' : s.name_en;
                         select.classList.add('ring-2', 'ring-amber-400');
                         setTimeout(() => select.classList.remove('ring-2', 'ring-amber-400'), 1600);
                     }
@@ -654,7 +659,7 @@
         function renderConsultationOptions() {
             const select = document.getElementById('leadService');
             const previous = select.value;
-            const options = [...allServices];
+            const options = [...Object.values(dentalInterests), ...allServices.filter(service => service.category !== 'dental')];
             medicalInterests.forEach(interest => {
                 if (!options.some(option => option.name_en === interest.name_en)) options.push(interest);
             });
