@@ -17,7 +17,7 @@ return [
     'maps_url' => env('CLINIC_MAPS_URL', 'https://maps.google.com'),
     'meta_pixel_id' => env('META_PIXEL_ID', ''),
     'social' => [
-        'instagram' => env('SOCIAL_INSTAGRAM', 'https://www.instagram.com/benew.clinic.tr/'),
+        'instagram' => env('SOCIAL_INSTAGRAM', 'https://www.instagram.com/benew.clinic.tr'),
         'facebook' => env('SOCIAL_FACEBOOK', 'https://www.facebook.com/benew.clinic'),
         'tiktok' => env('SOCIAL_TIKTOK', 'https://tiktok.com'),
         'youtube' => env('SOCIAL_YOUTUBE', 'https://youtube.com'),
