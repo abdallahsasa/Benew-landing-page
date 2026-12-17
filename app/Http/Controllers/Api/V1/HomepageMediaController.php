@@ -29,6 +29,7 @@ class HomepageMediaController extends Controller
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'category' => ['sometimes', 'required', 'in:dental,plastic_surgery'],
             'display_order' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'published' => ['required', 'boolean'],
             ...HomepagePhoto::rules('before'),
@@ -56,6 +57,7 @@ class HomepageMediaController extends Controller
 
                 $record->fill([
                     'title' => $data['title'],
+                    'category' => $data['category'] ?? $record->category ?? 'dental',
                     'display_order' => $data['display_order'],
                     'published' => $published,
                     'before' => $before,

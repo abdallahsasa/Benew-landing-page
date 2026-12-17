@@ -65,7 +65,7 @@ class HomepageMediaTest extends TestCase
             ->assertOk()->assertJsonPath('data.before.alt_en', 'Before A')->assertJsonPath('data.after.alt_en', 'After A');
         $originalAfter = $case->refresh()->after;
         $this->assertSame($originalBefore, $case->before);
-        $this->get('/')->assertSee('Case Results')->assertDontSee('id="caseNext"', false)
+        $this->get('/')->assertSee('Case Results')->assertDontSee('<button data-case-next', false)
             ->assertDontSee('serviceButtonsGrid')->assertDontSee('Book This Treatment')
             ->assertSee('id="heroServicesTrack"', false);
 
@@ -73,7 +73,7 @@ class HomepageMediaTest extends TestCase
             'title' => 'Case B', 'display_order' => 2, 'published' => '1',
             'before' => $this->upload('Before B'), 'after' => $this->upload('After B'),
         ])->assertCreated();
-        $this->get('/')->assertSee('id="caseNext"', false)
+        $this->get('/')->assertSee('<button data-case-next', false)
             ->assertSeeInOrder(['After B', 'Before B', 'After A', 'Before A']);
 
         $this->post($firstUrl, $published + ['_method' => 'PATCH', 'before' => $this->upload('Replacement A')])
@@ -84,13 +84,32 @@ class HomepageMediaTest extends TestCase
             ->assertOk()->assertJsonPath('data.published', false)->assertJsonPath('data.after.alt_en', 'After A');
         $this->assertSame($originalAfter, $case->refresh()->after);
         $this->get('/admin')->assertOk()->assertSee('After A');
-        $this->get('/')->assertDontSee('After A')->assertDontSee('id="caseNext"', false);
+        $this->get('/')->assertDontSee('After A')->assertDontSee('<button data-case-next', false);
         $second = ClinicalCase::where('title', 'Case B')->firstOrFail();
         Storage::disk('public')->delete($second->after['path']);
         $this->get('/')->assertDontSee('id="servicesSection"', false);
         $this->patchJson(self::CASES.'/'.$second->id, ['title' => 'Case B', 'display_order' => 2, 'published' => false])->assertOk();
         $this->deleteJson($firstUrl)->assertOk();
         $this->assertModelMissing($case);
+    }
+
+    public function test_plastic_surgery_cases_appear_in_their_own_gallery(): void
+    {
+        $this->seed();
+        Storage::fake('public');
+        $this->actingAs(User::firstOrFail());
+
+        foreach (['dental' => 'Dental', 'plastic_surgery' => 'Plastic'] as $category => $label) {
+            $this->post(self::CASES, [
+                'title' => $label, 'category' => $category, 'display_order' => 0, 'published' => '1',
+                'before' => $this->upload($label.' Before'), 'after' => $this->upload($label.' After'),
+            ])->assertCreated()->assertJsonPath('data.category', $category);
+        }
+
+        $this->get('/')->assertOk()
+            ->assertSee('href="#plasticSurgerySection"', false)
+            ->assertSeeInOrder(['id="servicesSection"', 'Dental After', 'id="plasticSurgerySection"', 'Plastic After'], false)
+            ->assertDontSee('>YouTube</a>', false);
     }
 
     public function test_library_images_remain_available_when_shared_and_detached(): void

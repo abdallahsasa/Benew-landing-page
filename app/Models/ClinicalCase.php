@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ClinicalCase extends Model
 {
-    protected $fillable = ['title', 'display_order', 'published', 'before', 'after'];
+    protected $fillable = ['title', 'category', 'display_order', 'published', 'before', 'after'];
 
     protected $casts = [
         'published' => 'boolean',
@@ -21,6 +21,7 @@ class ClinicalCase extends Model
         return [
             'id' => $this->id,
             'title' => $this->title,
+            'category' => $this->category,
             'display_order' => $this->display_order,
             'published' => $this->published,
             'before' => HomepagePhoto::present($this->before),

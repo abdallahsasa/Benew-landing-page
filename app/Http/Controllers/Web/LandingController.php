@@ -17,11 +17,12 @@ class LandingController extends Controller
         $services = Service::orderBy('display_order')->get();
         $caseResults = ClinicalCase::where('published', true)->orderBy('display_order')->orderBy('id')->get()
             ->map(fn (ClinicalCase $case) => [
+                'category' => $case->category,
                 'before' => HomepagePhoto::present($case->before),
                 'after' => HomepagePhoto::present($case->after),
             ])
             ->filter(fn (array $case) => $case['before'] && $case['after'] && $case['before']['url'] !== $case['after']['url'])
-            ->values();
+            ->groupBy('category');
 
         $servicePhotos = MedicalServiceImage::all()->keyBy('service_key');
         $medicalServices = collect(config('medical-services'))->map(function (array $service, string $key) use ($services, $servicePhotos) {
@@ -36,7 +37,8 @@ class LandingController extends Controller
 
         return view('landing', [
             'services' => $services,
-            'caseResults' => $caseResults,
+            'caseResults' => $caseResults->get('dental', collect()),
+            'plasticSurgeryResults' => $caseResults->get('plastic_surgery', collect()),
             'medicalServices' => $medicalServices,
             'whoWeAre' => $whoWeAre,
             'clinic' => config('clinic'),

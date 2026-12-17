@@ -32,6 +32,13 @@
                         <input required min="0" max="2147483647" type="number" x-model="caseEditor.display_order" class="block mt-1 w-full border rounded-xl px-3 py-2">
                     </label>
                 </div>
+                <label class="block text-sm font-semibold">
+                    <span x-text="lang==='ar' ? 'التخصص' : 'Specialty'"></span>
+                    <select x-model="caseEditor.category" class="block mt-1 w-full border rounded-xl px-3 py-2">
+                        <option value="dental" x-text="lang==='ar' ? 'طب الأسنان' : 'Dental'"></option>
+                        <option value="plastic_surgery" x-text="lang==='ar' ? 'جراحة التجميل' : 'Plastic Surgery'"></option>
+                    </select>
+                </label>
                 <div class="grid md:grid-cols-2 gap-4">
                     @include('admin.homepage.photo-field', ['field' => 'caseEditor.before', 'label' => "lang==='ar' ? 'قبل' : 'Before'"])
                     @include('admin.homepage.photo-field', ['field' => 'caseEditor.after', 'label' => "lang==='ar' ? 'بعد' : 'After'"])

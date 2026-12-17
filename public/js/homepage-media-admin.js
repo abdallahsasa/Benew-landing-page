@@ -47,6 +47,7 @@ function homepageMediaAdmin({ cases, medical, headers }) {
                 id: record?.id,
                 title: record?.title ?? '',
                 display_order: record?.display_order ?? 0,
+                category: record?.category ?? 'dental',
                 published: record?.published ?? false,
                 before: photoEditor(record?.before),
                 after: photoEditor(record?.after),
@@ -108,6 +109,7 @@ function homepageMediaAdmin({ cases, medical, headers }) {
             const data = new FormData();
             data.append('title', editor.title);
             data.append('display_order', editor.display_order);
+            data.append('category', editor.category);
             data.append('published', editor.published ? '1' : '0');
             appendPhoto(data, 'before', editor.before);
             appendPhoto(data, 'after', editor.after);

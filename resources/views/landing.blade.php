@@ -136,6 +136,7 @@
                 <a href="{{ $caseResults->isNotEmpty() ? '#servicesSection' : '#medicalServicesSection' }}" data-i18n="nav_services"
                     class="relative py-1.5 hover:text-amber-300 transition-colors after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-amber-300 after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200">Dental
                     Services</a>
+                <a href="#plasticSurgerySection" data-i18n="plastic_surgery_title" class="py-1.5 hover:text-amber-300 transition-colors">Plastic Surgery</a>
                 <a href="#whoWeAreSection" data-i18n="nav_who"
                     class="relative py-1.5 hover:text-amber-300 transition-colors after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-amber-300 after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200">Who
                     We Are</a>
@@ -158,6 +159,9 @@
                 </a>
             </div>
         </div>
+        <nav class="md:hidden flex justify-center border-t border-white/10 py-2 text-sm text-purple-100">
+            <a href="#plasticSurgerySection" data-i18n="plastic_surgery_title" class="hover:text-amber-300">Plastic Surgery</a>
+        </nav>
     </header>
 
     <!-- Hero Section: Side by Side -->
@@ -288,7 +292,14 @@
         </div>
     </section>
 
-    @include('homepage.case-results')
+    @include('homepage.case-results', [
+        'cases' => $caseResults, 'sectionId' => 'servicesSection',
+        'titleKey' => 'case_title', 'title' => 'Case Results', 'showEmpty' => false,
+    ])
+    @include('homepage.case-results', [
+        'cases' => $plasticSurgeryResults, 'sectionId' => 'plasticSurgerySection',
+        'titleKey' => 'plastic_surgery_title', 'title' => 'Plastic Surgery', 'showEmpty' => true,
+    ])
 
     <!-- Who We Are (Dynamic DB Section) -->
     <section id="whoWeAreSection" class="py-14 bg-white border-y border-purple-100">
@@ -338,8 +349,6 @@
                         class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">Facebook</a>
                     <a href="{{ $clinic['social']['tiktok'] }}" target="_blank"
                         class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">TikTok</a>
-                    <a href="{{ $clinic['social']['youtube'] }}" target="_blank"
-                        class="bg-white/10 px-3 py-2 rounded-lg hover:bg-white/20">YouTube</a>
                     <a href="https://wa.me/{{ $clinic['whatsapp'] }}" target="_blank"
                         class="bg-emerald-500 text-white px-3 py-2 rounded-lg hover:bg-emerald-400">WhatsApp</a>
                 </div>
@@ -384,11 +393,6 @@
         const medicalText = Array.from(document.querySelectorAll('[data-medical-ar]'), element => ({
             element, en: element.textContent, ar: element.dataset.medicalAr, it: element.dataset.medicalIt,
         }));
-        const caseSlides = Array.from(document.querySelectorAll('[data-case-slide]'));
-        const caseSplit = document.getElementById('caseSplit');
-        const caseComparison = document.getElementById('caseComparison');
-        const caseCounter = document.getElementById('caseCounter');
-        let activeCaseIndex = 0;
         const whoWeAreData = {{ Illuminate\Support\Js::from([
             ...config('about-benew'),
             ...($whoWeAre?->toArray() ?? []),
@@ -414,6 +418,7 @@
                 label_name: 'Full Name *', label_phone: 'Phone / WhatsApp *', label_email: 'Email (Optional)',
                 label_service: 'Treatment of Interest *', label_notes: 'Notes / Questions', btn_submit: 'Request Free Consultation',
                 case_title: 'Case Results', case_before: 'Before', case_after: 'After',
+                plastic_surgery_title: 'Plastic Surgery', case_empty: 'No before-and-after cases are currently available.',
                 case_previous: 'Previous', case_next: 'Next', case_split: 'Before and after comparison',
                 case_count: (index, total) => `Case ${index} of ${total}`,
                 case_value: percent => `${percent}% Before`,
@@ -443,6 +448,7 @@
                 label_name: 'الاسم الكامل *', label_phone: 'رقم الهاتف / الواتساب *', label_email: 'البريد الإلكتروني (اختياري)',
                 label_service: 'الخدمة المطلوبة *', label_notes: 'ملاحظات أو استفسارات', btn_submit: 'اطلب استشارة مجانية',
                 case_title: 'نتائج الحالات', case_before: 'قبل', case_after: 'بعد',
+                plastic_surgery_title: 'جراحة التجميل', case_empty: 'لا توجد صور قبل وبعد متاحة حالياً.',
                 case_previous: 'السابق', case_next: 'التالي', case_split: 'مقارنة الصور قبل العلاج وبعده',
                 case_count: (index, total) => `الحالة ${index} من ${total}`,
                 case_value: percent => `${percent}٪ من صورة قبل العلاج`,
@@ -476,6 +482,7 @@
                 form_success: 'Grazie! Il team Benew ti contatterà a breve.', form_invalid: 'Controlla i dati inseriti e riprova.',
                 form_network: 'Errore di connessione. Riprova.',
                 case_title: 'Risultati clinici', case_before: 'Prima', case_after: 'Dopo',
+                plastic_surgery_title: 'Chirurgia plastica', case_empty: 'Al momento non sono disponibili casi prima e dopo.',
                 case_previous: 'Precedente', case_next: 'Successivo', case_split: 'Confronto prima e dopo',
                 case_count: (index, total) => `Caso ${index} di ${total}`,
                 case_value: percent => `${percent}% dell’immagine prima del trattamento`,
@@ -649,11 +656,7 @@
                     image.alt = dict['case_' + image.dataset.casePhoto];
                 }
             });
-            if (caseSplit) {
-                caseSplit.setAttribute('aria-label', dict.case_split);
-                renderCaseCounter();
-                renderCaseSplit();
-            }
+            updateCaseGalleries.forEach(update => update());
         }
 
         function renderConsultationOptions() {
@@ -667,32 +670,43 @@
             if (previous) select.value = previous;
         }
 
-        function renderCaseSplit() {
-            caseComparison.style.setProperty('--case-split', caseSplit.value + '%');
-            const percent = new Intl.NumberFormat(currentLang).format(caseSplit.value);
-            caseSplit.setAttribute('aria-valuetext', i18n[currentLang].case_value(percent));
-        }
+        const updateCaseGalleries = Array.from(document.querySelectorAll('[data-case-gallery]'), gallery => {
+            const slides = gallery.querySelectorAll('[data-case-slide]');
+            const split = gallery.querySelector('[data-case-split]');
+            const comparison = gallery.querySelector('.case-comparison');
+            const counter = gallery.querySelector('[data-case-counter]');
+            let activeIndex = 0;
 
-        function renderCaseCounter() {
-            if (!caseCounter) return;
-            const numbers = new Intl.NumberFormat(currentLang);
-            caseCounter.textContent = i18n[currentLang].case_count(
-                numbers.format(activeCaseIndex + 1), numbers.format(caseSlides.length)
-            );
-        }
+            function renderSplit() {
+                comparison.style.setProperty('--case-split', split.value + '%');
+                const percent = new Intl.NumberFormat(currentLang).format(split.value);
+                split.setAttribute('aria-valuetext', i18n[currentLang].case_value(percent));
+            }
 
-        function openCase(step) {
-            caseSlides[activeCaseIndex].hidden = true;
-            activeCaseIndex = (activeCaseIndex + step + caseSlides.length) % caseSlides.length;
-            caseSlides[activeCaseIndex].hidden = false;
-            caseSplit.value = 50;
-            renderCaseSplit();
-            renderCaseCounter();
-        }
+            function renderGallery() {
+                const dict = i18n[currentLang];
+                split.setAttribute('aria-label', dict.case_split);
+                if (counter) {
+                    const numbers = new Intl.NumberFormat(currentLang);
+                    counter.textContent = dict.case_count(numbers.format(activeIndex + 1), numbers.format(slides.length));
+                }
+                renderSplit();
+            }
 
-        caseSplit?.addEventListener('input', renderCaseSplit);
-        document.getElementById('casePrevious')?.addEventListener('click', () => openCase(-1));
-        document.getElementById('caseNext')?.addEventListener('click', () => openCase(1));
+            function openCase(step) {
+                slides[activeIndex].hidden = true;
+                activeIndex = (activeIndex + step + slides.length) % slides.length;
+                slides[activeIndex].hidden = false;
+                split.value = 50;
+                renderGallery();
+            }
+
+            split.addEventListener('input', renderSplit);
+            gallery.querySelector('[data-case-previous]')?.addEventListener('click', () => openCase(-1));
+            gallery.querySelector('[data-case-next]')?.addEventListener('click', () => openCase(1));
+
+            return renderGallery;
+        });
 
         document.querySelectorAll('[data-consultation-interest]').forEach(link => {
             link.addEventListener('click', () => {
