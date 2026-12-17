@@ -88,12 +88,32 @@ function homepageMediaAdmin({ cases, medical, headers }) {
                     headers: headers(),
                     body: data,
                 });
-                const result = await response.json();
+                const result = response.headers.get('content-type')?.includes('json')
+                    ? await response.json() : null;
                 if (!response.ok) {
-                    const errors = result.errors ?? {};
-                    this.homepageError = this.lang === 'ar'
-                        ? (errors.published ? 'يتطلب النشر صورتين مختلفتين.' : 'تعذّر الحفظ. تحقق من البيانات والصور (JPEG أو PNG أو WebP، حتى 5 ميغابايت).')
-                        : (Object.values(errors).flat().join(' ') || result.message || 'The request failed.');
+                    const errors = result?.errors ?? {};
+                    const arabic = this.lang === 'ar';
+                    if (response.status === 413) {
+                        this.homepageError = arabic
+                            ? 'حجم الصور معاً تجاوز حدّ الرفع على الخادم. صغّر الصور وجرّب مرة ثانية.'
+                            : 'The images exceed the server’s total upload limit. Reduce their size and try again.';
+                    } else if ([401, 419].includes(response.status)) {
+                        this.homepageError = arabic
+                            ? 'انتهت جلسة الدخول. سجّل الدخول مرة ثانية ثم أعد المحاولة.'
+                            : 'Your session expired. Sign in again and retry.';
+                    } else if (response.status === 422 && Object.keys(errors).length) {
+                        this.homepageError = arabic && errors.published?.includes('Publishing requires two distinct photos.')
+                            ? 'يتطلب النشر صورتين مختلفتين.'
+                            : Object.values(errors).flat().join(' ');
+                    } else {
+                        this.homepageError = arabic
+                            ? `تعذّر حفظ التغييرات (HTTP ${response.status}).`
+                            : `Could not save changes (HTTP ${response.status}).`;
+                    }
+                    return;
+                }
+                if (!result) {
+                    this.homepageError = this.lang === 'ar' ? 'ردّ الخادم غير متوقع.' : 'Unexpected server response.';
                     return;
                 }
                 onSuccess(result.data);
